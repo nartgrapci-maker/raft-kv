@@ -4,7 +4,7 @@ public class NodeState{
     private int currentTerm;
     private Integer votedFor;
     private long lastReset;
-    private int votesRecieved;
+    private int votesReceived;
     private final int nodeID;
     private final int ClusterSize; 
     private int leaderID;
@@ -36,7 +36,7 @@ public class NodeState{
         currentTerm++;
         votedFor = nodeID;
         role = Role.CANDIDATE;
-        votesRecieved = 1;
+        votesReceived = 1;
         resetElectionTimer();
 
         return currentTerm;
@@ -69,8 +69,8 @@ public class NodeState{
             return;
         }
 
-        if(granted==true) votesRecieved++; // increase your votes recieved count
-        if(votesRecieved>ClusterSize/2){ //Become leader if you have more that half the votes
+        if(granted==true) votesReceived++; // increase your votes Received count
+        if(votesReceived>ClusterSize/2){ //Become leader if you have more that half the votes
             becomeLeader();
             System.out.println("[Node " + nodeID + "] became LEADER for term " + currentTerm);
         } 

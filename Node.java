@@ -4,7 +4,7 @@ import java.util.*;        // Map, HashMap, Scanner
 import java.util.concurrent.*; // ExecutorService, Executors
 
 
-public class Server3{
+public class Node{
     public static void main(String[] args){
         Scanner scan = new Scanner(System.in);
         Integer nodeID = scan.nextInt();
@@ -19,16 +19,13 @@ public class Server3{
 
         NodeState nodeState = new NodeState(nodeID, portValues.size());
 
-        /*Since we want a Server+Client kind of Server/Computer,
-        the best way to do it is just to make 2 seperate threads. 
-        1 per client and 1 per server */
 
         ServerTask serverTask = new ServerTask(nodeID, LOCALPORT, nodeState);
         Thread ServerThread = new Thread(serverTask);
         ServerThread.start();
 
-        ClientTask clientTask = new ClientTask(portValues, nodeID, nodeState);
-        Thread ClientThread = new Thread(clientTask);
+        HeartBeatTask HeartBeatTask = new HeartBeatTask(portValues, nodeID, nodeState);
+        Thread ClientThread = new Thread(HeartBeatTask);
         ClientThread.start();
 
         ElectionTimerTask electionTimer = new ElectionTimerTask(nodeState,nodeID, portValues);
@@ -54,7 +51,7 @@ public class Server3{
                 ExecutorService pool = Executors.newCachedThreadPool();
                 while(true){
                     Socket socket = server.accept();
-                    PrintingTask task = new PrintingTask(socket, nodeID, nodeState);
+                    MessageHandler task = new MessageHandler(socket, nodeID, nodeState);
                     pool.execute(task);
                 }
             }
@@ -66,12 +63,12 @@ public class Server3{
 
 //-----------------------------------//
 
-    public static class ClientTask implements Runnable{ //CLIENT CODE
+    public static class HeartBeatTask implements Runnable{ //CLIENT CODE
     private final HashMap<Integer,Integer> portValues;
     private final int nodeID;
     private final NodeState nodeState;
 
-    public ClientTask(HashMap<Integer,Integer> portValues, int nodeID, NodeState nodeState){
+    public HeartBeatTask(HashMap<Integer,Integer> portValues, int nodeID, NodeState nodeState){
         this.portValues = portValues;
         this.nodeID = nodeID;
         this.nodeState = nodeState;
@@ -110,8 +107,8 @@ public class Server3{
 
         @Override
         public void run(){
-            long timeout = ThreadLocalRandom.current().nextLong(1500, 3001);
-            ExecutorService pool = Executors.newCachedThreadPool(); //Picks a timeout for the thread between 1500 and 3000. Neet.
+            long timeout = ThreadLocalRandom.current().nextLong(1500, 3001);    //Picks a timeout for the thread between 1500 and 3000. Neet.
+            ExecutorService pool = Executors.newCachedThreadPool();
             while (true) {
                 try{Thread.sleep(100);}
                 catch(Exception ex)
