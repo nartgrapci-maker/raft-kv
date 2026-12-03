@@ -63,7 +63,7 @@ public class Node{
 
 //-----------------------------------//
 
-    public static class HeartBeatTask implements Runnable{ //CLIENT CODE
+    public static class HeartBeatTask implements Runnable{ //HeatBeat Handler for the Leader
     private final HashMap<Integer,Integer> portValues;
     private final int nodeID;
     private final NodeState nodeState;
@@ -85,7 +85,7 @@ public class Node{
             if(nodeState.getRole() != NodeState.Role.LEADER) continue; 
                 for (int i = 1; i<=portValues.size(); i++){
                     if(i==nodeID) continue;
-                        pool.execute(new SendTask(new Message("HEARTBEAT", nodeState.getCurrentTerm(), nodeID, false), portValues.get(i), nodeID, nodeState));}
+                        pool.execute(new MessageSender(new Message("HEARTBEAT", nodeState.getCurrentTerm(), nodeID, false), portValues.get(i), nodeID, nodeState));}
                 }
         }
     }
@@ -121,7 +121,7 @@ public class Node{
                     Message msg = new Message("REQUEST_VOTE", term, nodeID, false);
                     for(int i=1; i<=portValues.size(); i++){
                         if(i==nodeID) continue;
-                        pool.execute(new SendTask(msg, (int)portValues.get(i), nodeID, nodeState));
+                        pool.execute(new MessageSender(msg, (int)portValues.get(i), nodeID, nodeState));
                     }
 
                     System.out.println(nodeID + " timeout, starting election for term " + term);

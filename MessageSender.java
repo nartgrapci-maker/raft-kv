@@ -1,13 +1,13 @@
 import java.io.*; // BufferedReader, InputStreamReader, PrintWriter
 import java.net.*; // ServerSocket, Socket
 
-public class SendTask implements Runnable{ 
+public class MessageSender implements Runnable{ 
     private final int PORT;
     private final Message msg;
     private final int nodeID;
     private final NodeState nodeState;
 
-    public SendTask(Message msg, int PORT, int nodeID, NodeState nodeState){
+    public MessageSender(Message msg, int PORT, int nodeID, NodeState nodeState){
         this.PORT = PORT;
         this.msg= msg;
         this.nodeID = nodeID;
