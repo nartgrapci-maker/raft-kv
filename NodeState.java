@@ -1,0 +1,113 @@
+public class NodeState{
+    public enum Role {FOLLOWER, CANDIDATE, LEADER};
+    private Role role;
+    private int currentTerm;
+    private Integer votedFor;
+    private long lastReset;
+    private int votesRecieved;
+    private final int nodeID;
+    private final int ClusterSize; 
+    private int leaderID;
+    
+    public NodeState(int nodeID, int ClusterSize){
+        role = Role.FOLLOWER;
+        currentTerm = 0;
+        votedFor = null; 
+        lastReset = System.currentTimeMillis();
+        this.nodeID = nodeID;
+        this.ClusterSize = ClusterSize;
+    }
+
+//----------------------------------------------//
+
+    public synchronized  void becomeFollower(int newTerm){
+    if(newTerm > currentTerm){
+        currentTerm = newTerm;
+        votedFor = null;
+    }
+    role = Role.FOLLOWER;
+    }
+
+    public synchronized void becomeLeader(){
+        role = Role.LEADER;
+    }
+
+    public synchronized int becomeCandidate(){
+        currentTerm++;
+        votedFor = nodeID;
+        role = Role.CANDIDATE;
+        votesRecieved = 1;
+        resetElectionTimer();
+
+        return currentTerm;
+    }
+
+    public synchronized void resetElectionTimer(){
+        lastReset = System.currentTimeMillis();
+    }
+
+    public synchronized boolean handleVoteRequest(int candidateTerm, int candidateID){
+        if(candidateTerm<currentTerm) return false; //OUTDATED CANDIDATE TERM CASE
+        if(candidateTerm>currentTerm) becomeFollower(candidateTerm); //NEW TERM CASE
+        if(votedFor == null || votedFor == candidateID){ //if the node hasn't voted for anyone or has already voted for the Candidate then just return true
+            votedFor = candidateID;
+            resetElectionTimer();
+            return true;
+        }
+        if(votedFor != candidateID) return false;
+
+
+        else return false;
+    }
+
+    public synchronized void handleVoteReply(int replyTerm, boolean granted){
+        if(replyTerm>currentTerm){  //If it's in an outdated term, it would become a follower
+            becomeFollower(replyTerm);
+            return;
+        } 
+        if(role != Role.CANDIDATE || replyTerm!=currentTerm){ //If it's not a candidate or it's term is not the same as the reply's term then just do nothing
+            return;
+        }
+
+        if(granted==true) votesRecieved++; // increase your votes recieved count
+        if(votesRecieved>ClusterSize/2){ //Become leader if you have more that half the votes
+            becomeLeader();
+            System.out.println("[Node " + nodeID + "] became LEADER for term " + currentTerm);
+        } 
+    }
+
+    public synchronized void handleHeartBeat(int leaderTerm, int leaderID){
+        if(leaderTerm < currentTerm){
+            return;
+        }
+        if(leaderTerm == currentTerm && role == Role.LEADER){
+            return;
+        }
+        if(this.leaderID != leaderID || leaderTerm > currentTerm){
+            System.out.println(nodeID + " following Leader "+ leaderID + " (term " + leaderTerm + ")");
+        }
+        this.leaderID = leaderID;
+        becomeFollower(leaderTerm);
+        resetElectionTimer();
+    }
+
+//--------------------------------------------------------------------//   
+
+    public synchronized Role getRole(){
+        return role;
+    }
+
+    public synchronized int getCurrentTerm(){
+        return currentTerm;
+    }
+
+    public synchronized Integer getVote(){
+        return votedFor;
+    }
+
+    public synchronized long getLastReset(){
+        return lastReset;
+    }
+
+
+}

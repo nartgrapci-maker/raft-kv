@@ -16,23 +16,24 @@ public class Server3{
         portValues.put(3,8002); // Putting the Port Values in the map 
         int LOCALPORT = (int)portValues.get(nodeID);
 
-        ConcurrentHashMap<Integer,Long> LastHeardValues = new ConcurrentHashMap<>();
+
+        NodeState nodeState = new NodeState(nodeID, portValues.size());
 
         /*Since we want a Server+Client kind of Server/Computer,
-         the best way to do it is just to make 2 seperate threads. 
-         1 per client and 1 per server */
+        the best way to do it is just to make 2 seperate threads. 
+        1 per client and 1 per server */
 
-        ServerTask serverTask = new ServerTask(nodeID, LOCALPORT, LastHeardValues);
+        ServerTask serverTask = new ServerTask(nodeID, LOCALPORT, nodeState);
         Thread ServerThread = new Thread(serverTask);
         ServerThread.start();
 
-        ClientTask clientTask = new ClientTask(portValues, nodeID);
+        ClientTask clientTask = new ClientTask(portValues, nodeID, nodeState);
         Thread ClientThread = new Thread(clientTask);
         ClientThread.start();
 
-        DetectorTask detectorTask = new DetectorTask(nodeID, portValues, LastHeardValues);
-        Thread DetectorThread = new Thread(detectorTask);
-        DetectorThread.start();
+        ElectionTimerTask electionTimer = new ElectionTimerTask(nodeState,nodeID, portValues);
+        Thread ElectionTimerThread = new Thread(electionTimer);
+        ElectionTimerThread.start();
     }
 
 //--------------------------------------//
@@ -40,12 +41,12 @@ public class Server3{
     public static class ServerTask implements Runnable{ //SERVER CODE
         private final int nodeID;
         private final int LOCALPORT;
-        private ConcurrentHashMap<Integer,Long> LastHeardValues;
+        private final NodeState nodeState;
 
-        public ServerTask(int nodeID, int LOCALPORT, ConcurrentHashMap<Integer,Long> LastHeardValues){
+        public ServerTask(int nodeID, int LOCALPORT, NodeState nodeState){
             this.nodeID = nodeID;
             this.LOCALPORT = LOCALPORT;
-            this.LastHeardValues=LastHeardValues;
+            this.nodeState = nodeState;
         }
         @Override
         public void run(){
@@ -53,7 +54,7 @@ public class Server3{
                 ExecutorService pool = Executors.newCachedThreadPool();
                 while(true){
                     Socket socket = server.accept();
-                    PrintingTask task = new PrintingTask(socket, nodeID, LastHeardValues);
+                    PrintingTask task = new PrintingTask(socket, nodeID, nodeState);
                     pool.execute(task);
                 }
             }
@@ -68,25 +69,27 @@ public class Server3{
     public static class ClientTask implements Runnable{ //CLIENT CODE
     private final HashMap<Integer,Integer> portValues;
     private final int nodeID;
+    private final NodeState nodeState;
 
-    public ClientTask(HashMap<Integer,Integer> portValues, int nodeID){
+    public ClientTask(HashMap<Integer,Integer> portValues, int nodeID, NodeState nodeState){
         this.portValues = portValues;
         this.nodeID = nodeID;
+        this.nodeState = nodeState;
     }
 
     @Override
     public void run(){
         ExecutorService pool = Executors.newCachedThreadPool();
-        while (true) { 
-            for (int i = 1; i<=portValues.size(); i++){
-                if(i==nodeID) continue;
-                pool.execute(new SendTask(nodeID, portValues.get(i)));}
-                try {
-                    Thread.sleep(1000);
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
+        while (true) {
+            try {Thread.sleep(1000);} 
+            catch (Exception ex) {
+            ex.printStackTrace();
             }
+            if(nodeState.getRole() != NodeState.Role.LEADER) continue; 
+                for (int i = 1; i<=portValues.size(); i++){
+                    if(i==nodeID) continue;
+                        pool.execute(new SendTask(new Message("HEARTBEAT", nodeState.getCurrentTerm(), nodeID, false), portValues.get(i), nodeID, nodeState));}
+                }
         }
     }
 
@@ -94,41 +97,40 @@ public class Server3{
 
     //-------------------------------------------------//
 
-    public static class DetectorTask implements Runnable{ //DETECTOR CODE
+    public static class ElectionTimerTask implements Runnable{ //ElectionTimerTask
+        private final NodeState nodeState;
         private final int nodeID;
-        private HashMap<Integer,Integer> portValues;
-        private ConcurrentHashMap<Integer, Long> LastHeardValues;
-        
-        public DetectorTask(int nodeID, HashMap<Integer,Integer> portValues, ConcurrentHashMap<Integer,Long> LastHeardValues){
+        private final HashMap<Integer,Integer> portValues;
+
+        public ElectionTimerTask(NodeState nodeState, int nodeID, HashMap<Integer,Integer> portValues){
+            this.nodeState = nodeState;
             this.nodeID = nodeID;
             this.portValues = portValues;
-            this.LastHeardValues = LastHeardValues;
         }
 
         @Override
         public void run(){
-            HashMap<Integer,Boolean> status = new HashMap<>();
-            while (true) { 
-                long now = System.currentTimeMillis();
-                for(int i=1; i<=portValues.size(); i++){ 
-                    if(i==nodeID) continue;
-                    Long heardValue = LastHeardValues.get(i);
-                    if(heardValue==null) continue;
-                    boolean alive = now - heardValue <= 3000;
-                    Boolean previous = status.get(i);
-                    if(previous == null || previous != alive){
-                        System.out.println("Node:" + i + " is " + (alive ? "UP" : "DOWN" ));
+            long timeout = ThreadLocalRandom.current().nextLong(1500, 3001);
+            ExecutorService pool = Executors.newCachedThreadPool(); //Picks a timeout for the thread between 1500 and 3000. Neet.
+            while (true) {
+                try{Thread.sleep(100);}
+                catch(Exception ex)
+                {ex.printStackTrace();}
+                
+                if(nodeState.getRole() == NodeState.Role.LEADER) continue;
+                
+                if(System.currentTimeMillis() - nodeState.getLastReset() > timeout){
+                    int term = nodeState.becomeCandidate();
+                    Message msg = new Message("REQUEST_VOTE", term, nodeID, false);
+                    for(int i=1; i<=portValues.size(); i++){
+                        if(i==nodeID) continue;
+                        pool.execute(new SendTask(msg, (int)portValues.get(i), nodeID, nodeState));
                     }
-                    status.put(i, alive);
+
+                    System.out.println(nodeID + " timeout, starting election for term " + term);
+                    timeout = ThreadLocalRandom.current().nextLong(1500,3001);
                 }
-                try{Thread.sleep(500);}
-                catch(InterruptedException ex){ex.printStackTrace();}
-                /*/This took a while but finally got it working, I just had to first check if its alive, get the previous status and
-                 then check if the previous status is different from the previous one, or if there was no previous one and its just starting
-                 so you just say that it turned back UP if it was down and vice-versa. Cool. then you insert the new status/*/
-
-
             }
+            
         }
-    }
-}
+}}
