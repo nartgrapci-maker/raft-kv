@@ -3,11 +3,11 @@ import java.net.*; // ServerSocket, Socket
 
 public class MessageSender implements Runnable{ 
     private final int PORT;
-    private final Message msg;
+    private final VoteMessage msg;
     private final int nodeID;
     private final NodeState nodeState;
 
-    public MessageSender(Message msg, int PORT, int nodeID, NodeState nodeState){
+    public MessageSender(VoteMessage msg, int PORT, int nodeID, NodeState nodeState){
         this.PORT = PORT;
         this.msg= msg;
         this.nodeID = nodeID;
@@ -23,7 +23,8 @@ public class MessageSender implements Runnable{
             msg.writeTo(o);
             if(msg.getType().equals("REQUEST_VOTE")){
                 socket.setSoTimeout(1000);
-                Message reply = Message.readFrom(i);
+                String replyType = i.readUTF();
+                VoteMessage reply = VoteMessage.readFrom(i, replyType);
                 System.out.println(nodeID + " got " + reply);
                 nodeState.handleVoteReply(reply.getTerm(),reply.getGranted());
             }

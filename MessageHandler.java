@@ -16,13 +16,14 @@ public class MessageHandler implements Runnable{
     public void run(){
         try(DataInputStream i = new DataInputStream(socket.getInputStream());
             DataOutputStream o = new DataOutputStream(socket.getOutputStream());){
-            Message msg = Message.readFrom(i);
+            String type = i.readUTF();
+            VoteMessage msg = VoteMessage.readFrom(i, type);
             if(!msg.getType().equals("HEARTBEAT")){
                 System.out.println(nodeID + " received: " + msg);
             }
             if(msg.getType().equals("REQUEST_VOTE")){  //If it's a request for their vote, it'll return them a message back either granting or refusing their request
                 boolean granted = nodeState.handleVoteRequest(msg.getTerm(),msg.getFrom());
-                new Message("VOTE", nodeState.getCurrentTerm(), nodeID, granted).writeTo(o);
+                new VoteMessage("VOTE", nodeState.getCurrentTerm(), nodeID, granted).writeTo(o);
             }
             if(msg.getType().equals("HEARTBEAT")){
                 nodeState.handleHeartBeat(msg.getTerm(), msg.getFrom());

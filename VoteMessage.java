@@ -1,12 +1,12 @@
 import java.io.*; // BufferedReader, InputStreamReader, PrintWriter
 
-public class Message{
+public class VoteMessage{
     private final String type;
     private final int term;
     private final int from;
     private final boolean granted;
 
-    public Message(String type, int term, Integer from, boolean granted){
+    public VoteMessage(String type, int term, Integer from, boolean granted){
         this.type = type;
         this.term = term;
         this.from = from;
@@ -36,13 +36,12 @@ public class Message{
         o.writeBoolean(granted);
     }
     
-    public static Message readFrom(DataInputStream i) throws IOException{
-        String type = i.readUTF();
+    public static VoteMessage readFrom(DataInputStream i, String type) throws IOException{
         int term = i.readInt();
         int from = i.readInt();
         boolean granted = i.readBoolean();
         
-        return new Message(type,term,from,granted);
+        return new VoteMessage(type,term,from,granted);
     }
 
     public String toString(){

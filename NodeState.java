@@ -1,3 +1,5 @@
+import java.util.*; //Hashmap, Arraylist
+
 public class NodeState{
     public enum Role {FOLLOWER, CANDIDATE, LEADER};
     private Role role;
@@ -16,6 +18,8 @@ public class NodeState{
         lastReset = System.currentTimeMillis();
         this.nodeID = nodeID;
         this.ClusterSize = ClusterSize;
+
+        log.add(new LogEntry(0,null)); // it's a cool little trick, a dummy at index 0 so the real entries can start from 1
     }
 
 //----------------------------------------------//
@@ -110,4 +114,18 @@ public class NodeState{
     }
 
 
+//---------------------------------------------------------------------//
+
+private static final ArrayList<LogEntry> log = new ArrayList<>();
+private  int CommitIndex; //We'll count from 1
+private final HashMap<String,String> kvStore = new HashMap<>();
+
+    public synchronized boolean AppendCommand(String command){
+        if(role != Role.LEADER){
+            return false;
+        }
+        log.add(new LogEntry(currentTerm, command));
+        System.out.println(nodeID + " appended " + command + " at index " + (log.size()-1) + "(term: " + currentTerm +" )");
+        return true;
+    }
 }
