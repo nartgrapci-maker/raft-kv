@@ -1,7 +1,7 @@
 import java.io.*; //streams
 import java.util.*; // List, ArrayList
 
-public class AppendEntriesMessage{
+public class AppendEntriesMessage implements RaftMessage{
     private final int term;
     private final int from;
     private final int prevLogIndex;
@@ -81,4 +81,6 @@ public class AppendEntriesMessage{
      + " prev=(" + prevLogIndex + "," + prevLogTerm + ")"
      + " entries=" + entries.size() + " commit=" + leaderCommit; 
     }
+
+    public String getType() { return "APPEND_ENTRIES"; }
 }

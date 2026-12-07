@@ -88,7 +88,7 @@ public class Node{
             if(nodeState.getRole() != NodeState.Role.LEADER) continue; 
                 for (int i = 1; i<=portValues.size(); i++){
                     if(i==nodeID) continue;
-                        pool.execute(new MessageSender(new VoteMessage("HEARTBEAT", nodeState.getCurrentTerm(), nodeID, false), portValues.get(i), nodeID, nodeState));}
+                        pool.execute(new MessageSender(nodeState.buildAppendedEntries(), portValues.get(i), nodeID, nodeState));}
                 }
         }
     }

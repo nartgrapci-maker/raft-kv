@@ -80,21 +80,6 @@ public class NodeState{
         } 
     }
 
-    public synchronized void handleHeartBeat(int leaderTerm, int leaderID){
-        if(leaderTerm < currentTerm){
-            return;
-        }
-        if(leaderTerm == currentTerm && role == Role.LEADER){
-            return;
-        }
-        if(this.leaderID != leaderID || leaderTerm > currentTerm){
-            System.out.println(nodeID + " following Leader "+ leaderID + " (term " + leaderTerm + ")");
-        }
-        this.leaderID = leaderID;
-        becomeFollower(leaderTerm);
-        resetElectionTimer();
-    }
-
 //--------------------------------------------------------------------//   
 
     public synchronized Role getRole(){
@@ -116,9 +101,11 @@ public class NodeState{
 
 //---------------------------------------------------------------------//
 
-private static final ArrayList<LogEntry> log = new ArrayList<>();
-private  int CommitIndex; //We'll count from 1
+private final ArrayList<LogEntry> log = new ArrayList<>();
+private int commitIndex; //We'll count from 1
 private final HashMap<String,String> kvStore = new HashMap<>();
+
+
 
     public synchronized boolean AppendCommand(String command){
         if(role != Role.LEADER){
@@ -127,5 +114,43 @@ private final HashMap<String,String> kvStore = new HashMap<>();
         log.add(new LogEntry(currentTerm, command));
         System.out.println(nodeID + " appended " + command + " at index " + (log.size()-1) + "(term: " + currentTerm +" )");
         return true;
+    }
+
+
+
+    public synchronized int handleAppendEntries(AppendEntriesMessage msg){
+        if(msg.getTerm() < currentTerm){
+            return -1;
+        }
+        if(msg.getTerm() == currentTerm && role == Role.LEADER){
+            return -1;
+        }
+        if(this.leaderID != msg.getFrom() || msg.getTerm() > currentTerm){
+            System.out.println(nodeID + " following Leader "+ msg.getFrom() + " (term " + msg.getTerm() + ")");
+        }
+        this.leaderID = msg.getFrom();
+        becomeFollower(msg.getTerm());
+        resetElectionTimer();
+
+        if(msg.getPrevLogIndex() > log.size() - 1) return -1;
+        if(log.get(msg.getPrevLogIndex()).term() != msg.getPrevLogTerm()) return -1;
+
+        List<LogEntry> entries = msg.getEntries();
+
+        for(int k=0;k<entries.size();k++){
+            int position = msg.getPrevLogIndex() + 1 + k; // when we add the entries, we added into this position
+            LogEntry newEntry = entries.get(k);
+
+            if(position < log.size()){ // I already have something there
+                if(log.get(position).term() == newEntry.term()) continue;  // same entry then just skip
+                log.subList(position, log.size()).clear(); // conflict then just delete it and everything after
+            }
+            log.add(newEntry); // add to the end
+        }
+        return msg.getPrevLogIndex() + entries.size(); //this is the matchIndex cool
+    }
+
+    public synchronized AppendEntriesMessage buildAppendedEntries(){
+        return new AppendEntriesMessage(currentTerm, nodeID, 0, 0, log.subList(1, log.size()), commitIndex);
     }
 }

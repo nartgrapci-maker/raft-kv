@@ -1,6 +1,6 @@
 import java.io.*; // BufferedReader, InputStreamReader, PrintWriter
 
-public class VoteMessage{
+public class VoteMessage implements RaftMessage{
     private final String type;
     private final int term;
     private final int from;
