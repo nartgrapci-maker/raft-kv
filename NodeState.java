@@ -33,6 +33,11 @@ public class NodeState{
     }
 
     public synchronized void becomeLeader(){
+        for(int i=1; i<=ClusterSize;i++){
+            if(i==nodeID) continue;
+            nextIndex.put(i,log.size());
+            matchIndex.put(i,0);
+        }
         role = Role.LEADER;
     }
 
@@ -103,6 +108,8 @@ public class NodeState{
 
 private final ArrayList<LogEntry> log = new ArrayList<>();
 private int commitIndex; //We'll count from 1
+private HashMap<Integer,Integer> nextIndex = new HashMap<>(); //Only the leader uses it so it can give the next entry which it think it should give to the follower (it's a guess by the leader)
+private HashMap<Integer,Integer> matchIndex = new HashMap<>(); //this comes from the reply, to let the leader know how many of the entries (that the leader sent) it wrote on its own log.
 private final HashMap<String,String> kvStore = new HashMap<>();
 
 
@@ -150,7 +157,33 @@ private final HashMap<String,String> kvStore = new HashMap<>();
         return msg.getPrevLogIndex() + entries.size(); //this is the matchIndex cool
     }
 
-    public synchronized AppendEntriesMessage buildAppendedEntries(){
-        return new AppendEntriesMessage(currentTerm, nodeID, 0, 0, log.subList(1, log.size()), commitIndex);
+    public synchronized void handleAppendReply(AppendReplyMessage reply){
+        if(reply.getTerm() > currentTerm){
+            becomeFollower(reply.getTerm());
+            return;
+        }
+
+        if(role != Role.LEADER) return;
+
+        if(reply.getSuccess())
+        {
+            matchIndex.put(reply.getFrom(), reply.getMatchIndex());
+            nextIndex.put(reply.getFrom(), (reply.getMatchIndex() + 1));
+        }
+        
+        else{
+            int peer = reply.getFrom();
+            int next = nextIndex.get(peer);
+            if(next>1){
+                nextIndex.put(peer, next-1);
+            }
+        }
+    }
+
+    public synchronized AppendEntriesMessage buildAppendedEntries(int peerID){
+        int next = nextIndex.get(peerID);
+        int prevLogIndex = next-1;
+        int prevLogTerm = (log.get(prevLogIndex)).term();
+        return new AppendEntriesMessage(currentTerm, nodeID, prevLogIndex, prevLogTerm, log.subList(next, log.size()), commitIndex);
     }
 }

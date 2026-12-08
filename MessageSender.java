@@ -31,6 +31,7 @@ public class MessageSender implements Runnable{
             if(msg.getType().equals("APPEND_ENTRIES")){
                 String replyType = i.readUTF();
                 AppendReplyMessage reply = AppendReplyMessage.readFrom(i);
+                nodeState.handleAppendReply(reply); //Leader updates the nextIndex and MatchIndex based on the follower's reply it gets sent.
                 if (!reply.getSuccess()) {
                     System.out.println(nodeID + " got a failed reply: " + reply);
                 }
