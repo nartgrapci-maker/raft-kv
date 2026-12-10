@@ -151,10 +151,15 @@ public class Node{
                 if(command.isBlank()) continue;
 
                 String[] parts = command.trim().split(" ");
-                if(parts.length != 3 || !parts[0].equals("SET")){
-                    System.out.println("usage: Set <key> <value>");
+                if(parts.length == 2 && parts[0].equals("GET")){
+                    System.out.println(nodeState.getValue(parts[1]));
                     continue;
                 }
+                if(parts.length != 3 || !parts[0].equals("SET")){
+                    System.out.println("usage: SET <key> <value> | GET <key>");
+                    continue;
+                }
+
                 boolean response = nodeState.AppendCommand(command);
 
                 if(response) System.out.println("Command successfully appended.");

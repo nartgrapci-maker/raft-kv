@@ -10,6 +10,7 @@ public class NodeState{
     private final int nodeID;
     private final int ClusterSize; 
     private int leaderID;
+    private int lastApplied = 0;
     
     public NodeState(int nodeID, int ClusterSize){
         role = Role.FOLLOWER;
@@ -154,7 +155,15 @@ private final HashMap<String,String> kvStore = new HashMap<>();
             }
             log.add(newEntry); // add to the end
         }
-        return msg.getPrevLogIndex() + entries.size(); //this is the matchIndex cool
+
+        int lastNew = msg.getPrevLogIndex() + entries.size();
+        if(msg.getLeaderCommit() > commitIndex){
+            commitIndex = Math.min(msg.getLeaderCommit(), lastNew);
+            applyCommitted();
+        }
+        
+        return lastNew;
+
     }
 
     public synchronized void handleAppendReply(AppendReplyMessage reply){
@@ -169,6 +178,7 @@ private final HashMap<String,String> kvStore = new HashMap<>();
         {
             matchIndex.put(reply.getFrom(), reply.getMatchIndex());
             nextIndex.put(reply.getFrom(), (reply.getMatchIndex() + 1));
+            updateCommitIndex();
         }
         
         else{
@@ -185,5 +195,34 @@ private final HashMap<String,String> kvStore = new HashMap<>();
         int prevLogIndex = next-1;
         int prevLogTerm = (log.get(prevLogIndex)).term();
         return new AppendEntriesMessage(currentTerm, nodeID, prevLogIndex, prevLogTerm, log.subList(next, log.size()), commitIndex);
+    }
+
+    public void updateCommitIndex(){
+        for(int n = log.size()-1; n>commitIndex; n--){
+            int count = 1;
+            for(Integer i: matchIndex.values()){
+                if(i>=n) count++;
+            }
+            if(count > ClusterSize/2 && (log.get(n)).term() == currentTerm){
+                commitIndex = n;
+                applyCommitted();
+                System.out.println("commitIndex -> " + n);
+                break;
+            } 
+        } 
+    }
+
+    public void applyCommitted(){
+        while(lastApplied < commitIndex){
+            lastApplied++;
+            String command = (log.get(lastApplied)).command();
+            String[] parts = command.split(" ");
+            kvStore.put(parts[1], parts[2]);
+            System.out.println(nodeID + " applied " + command + " (index " + lastApplied + ")");
+        }
+    }
+
+    public synchronized String getValue(String key){
+        return kvStore.get(key);
     }
 }
