@@ -56,9 +56,12 @@ public class NodeState{
         lastReset = System.currentTimeMillis();
     }
 
-    public synchronized boolean handleVoteRequest(int candidateTerm, int candidateID){
+    public synchronized boolean handleVoteRequest(int candidateTerm, int candidateID, int lastLogIndex, int lastLogTerm){
+        int myLastIndex = getLastLogIndex();
+        int myLastTerm = getLastLogTerm();
         if(candidateTerm<currentTerm) return false; //OUTDATED CANDIDATE TERM CASE
         if(candidateTerm>currentTerm) becomeFollower(candidateTerm); //NEW TERM CASE
+        if(!(lastLogTerm > myLastTerm || (lastLogTerm == myLastTerm && lastLogIndex >= myLastIndex))){System.out.println(nodeID + " refused vote for " + candidateID + ": its log is behind mine"); return false;}
         if(votedFor == null || votedFor == candidateID){ //if the node hasn't voted for anyone or has already voted for the Candidate then just return true
             votedFor = candidateID;
             resetElectionTimer();
@@ -224,5 +227,13 @@ private final HashMap<String,String> kvStore = new HashMap<>();
 
     public synchronized String getValue(String key){
         return kvStore.get(key);
+    }
+
+    public synchronized int getLastLogIndex(){
+        return log.size()-1;
+    }
+
+    public synchronized int getLastLogTerm(){
+        return (log.get(getLastLogIndex())).term();
     }
 }

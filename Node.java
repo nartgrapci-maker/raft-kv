@@ -121,7 +121,7 @@ public class Node{
                 
                 if(System.currentTimeMillis() - nodeState.getLastReset() > timeout){
                     int term = nodeState.becomeCandidate();
-                    VoteMessage msg = new VoteMessage("REQUEST_VOTE", term, nodeID, false);
+                    VoteMessage msg = new VoteMessage("REQUEST_VOTE", term, nodeID, false, nodeState.getLastLogIndex() ,nodeState.getLastLogTerm());
                     for(int i=1; i<=portValues.size(); i++){
                         if(i==nodeID) continue;
                         pool.execute(new MessageSender(msg, (int)portValues.get(i), nodeID, nodeState));
