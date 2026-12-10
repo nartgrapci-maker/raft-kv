@@ -16,16 +16,16 @@ public class MessageHandler implements Runnable{
     public void run(){
         try(DataInputStream i = new DataInputStream(socket.getInputStream());
             DataOutputStream o = new DataOutputStream(socket.getOutputStream());){
-            Message msg = Message.readFrom(i);
-            if(!msg.getType().equals("HEARTBEAT")){
-                System.out.println(nodeID + " received: " + msg);
+            String type = i.readUTF();
+            if(type.equals("REQUEST_VOTE")){
+                VoteMessage msg = VoteMessage.readFrom(i, type);  //If it's a request for their vote, it'll return them a message back either granting or refusing their request
+                boolean granted = nodeState.handleVoteRequest(msg.getTerm(),msg.getFrom(), msg.getLastLogIndex(), msg.getLastLogTerm());
+                new VoteMessage("VOTE", nodeState.getCurrentTerm(), nodeID, granted, 0 , 0).writeTo(o);
             }
-            if(msg.getType().equals("REQUEST_VOTE")){  //If it's a request for their vote, it'll return them a message back either granting or refusing their request
-                boolean granted = nodeState.handleVoteRequest(msg.getTerm(),msg.getFrom());
-                new Message("VOTE", nodeState.getCurrentTerm(), nodeID, granted).writeTo(o);
-            }
-            if(msg.getType().equals("HEARTBEAT")){
-                nodeState.handleHeartBeat(msg.getTerm(), msg.getFrom());
+            else if(type.equals("APPEND_ENTRIES")){
+                AppendEntriesMessage msg = AppendEntriesMessage.readFrom(i);
+                int match = nodeState.handleAppendEntries(msg);
+                new AppendReplyMessage(nodeState.getCurrentTerm(), nodeID, match != -1, match).writeTo(o);
             }
         }
         

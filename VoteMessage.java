@@ -1,16 +1,20 @@
 import java.io.*; // BufferedReader, InputStreamReader, PrintWriter
 
-public class Message{
+public class VoteMessage implements RaftMessage{
     private final String type;
     private final int term;
     private final int from;
     private final boolean granted;
+    private final int lastLogIndex;
+    private final int lastLogTerm;
 
-    public Message(String type, int term, Integer from, boolean granted){
+    public VoteMessage(String type, int term, Integer from, boolean granted, int lastLogIndex, int lastLogTerm){
         this.type = type;
         this.term = term;
         this.from = from;
         this.granted = granted;
+        this.lastLogIndex = lastLogIndex;
+        this.lastLogTerm = lastLogTerm;
     }
 
     public String getType(){
@@ -28,24 +32,35 @@ public class Message{
     public boolean getGranted(){
         return granted;
     }
+
+    public int getLastLogIndex(){
+        return lastLogIndex;
+    }
+
+    public int getLastLogTerm(){
+        return lastLogTerm;
+    }
 //--------------------------------------------------//
     public void writeTo(DataOutputStream o) throws IOException { //This is a bit better than just always repeating write and read manually//
         o.writeUTF(type);
         o.writeInt(term);
         o.writeInt(from);
         o.writeBoolean(granted);
+        o.writeInt(lastLogIndex);
+        o.writeInt(lastLogTerm);
     }
     
-    public static Message readFrom(DataInputStream i) throws IOException{
-        String type = i.readUTF();
+    public static VoteMessage readFrom(DataInputStream i, String type) throws IOException{
         int term = i.readInt();
         int from = i.readInt();
         boolean granted = i.readBoolean();
+        int lastLogIndex = i.readInt();
+        int lastLogTerm = i.readInt();
         
-        return new Message(type,term,from,granted);
+        return new VoteMessage(type,term,from,granted,lastLogIndex,lastLogTerm);
     }
 
     public String toString(){
-        return type + " " + term + " " + from + " " + granted;
+        return type + " " + term + " " + from + " " + granted + " " + lastLogIndex + " " + lastLogTerm;
     }
 }

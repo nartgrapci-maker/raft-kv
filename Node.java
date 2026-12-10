@@ -8,7 +8,6 @@ public class Node{
     public static void main(String[] args){
         Scanner scan = new Scanner(System.in);
         Integer nodeID = scan.nextInt();
-        scan.close();
 
         HashMap<Integer, Integer> portValues = new HashMap<>();
         portValues.put(1,8000);
@@ -20,17 +19,21 @@ public class Node{
         NodeState nodeState = new NodeState(nodeID, portValues.size());
 
 
-        ServerTask serverTask = new ServerTask(nodeID, LOCALPORT, nodeState);
-        Thread ServerThread = new Thread(serverTask);
+        ServerTask ServerTask = new ServerTask(nodeID, LOCALPORT, nodeState);
+        Thread ServerThread = new Thread(ServerTask);
         ServerThread.start();
 
         HeartBeatTask HeartBeatTask = new HeartBeatTask(portValues, nodeID, nodeState);
-        Thread ClientThread = new Thread(HeartBeatTask);
-        ClientThread.start();
+        Thread HeartBeatThread = new Thread(HeartBeatTask);
+        HeartBeatThread.start();
 
         ElectionTimerTask electionTimer = new ElectionTimerTask(nodeState,nodeID, portValues);
         Thread ElectionTimerThread = new Thread(electionTimer);
         ElectionTimerThread.start();
+
+        AcceptCommandTask acceptCommand = new AcceptCommandTask(nodeState, scan);
+        Thread CommandThread = new Thread(acceptCommand);
+        CommandThread.start();
     }
 
 //--------------------------------------//
@@ -85,7 +88,7 @@ public class Node{
             if(nodeState.getRole() != NodeState.Role.LEADER) continue; 
                 for (int i = 1; i<=portValues.size(); i++){
                     if(i==nodeID) continue;
-                        pool.execute(new MessageSender(new Message("HEARTBEAT", nodeState.getCurrentTerm(), nodeID, false), portValues.get(i), nodeID, nodeState));}
+                        pool.execute(new MessageSender(nodeState.buildAppendedEntries(i), portValues.get(i), nodeID, nodeState));}
                 }
         }
     }
@@ -118,7 +121,7 @@ public class Node{
                 
                 if(System.currentTimeMillis() - nodeState.getLastReset() > timeout){
                     int term = nodeState.becomeCandidate();
-                    Message msg = new Message("REQUEST_VOTE", term, nodeID, false);
+                    VoteMessage msg = new VoteMessage("REQUEST_VOTE", term, nodeID, false, nodeState.getLastLogIndex() ,nodeState.getLastLogTerm());
                     for(int i=1; i<=portValues.size(); i++){
                         if(i==nodeID) continue;
                         pool.execute(new MessageSender(msg, (int)portValues.get(i), nodeID, nodeState));
@@ -130,4 +133,38 @@ public class Node{
             }
             
         }
-}}
+    }
+
+    //------------------------------------------------------------------//
+    public static class AcceptCommandTask implements Runnable{
+        private final NodeState nodeState;
+        private final Scanner scan;
+
+        public AcceptCommandTask(NodeState nodeState,Scanner scan){
+            this.scan = scan;
+            this.nodeState = nodeState;
+        }
+        @Override
+        public void run(){
+            while(true){
+                String command = scan.nextLine();
+                if(command.isBlank()) continue;
+
+                String[] parts = command.trim().split(" ");
+                if(parts.length == 2 && parts[0].equals("GET")){
+                    System.out.println(nodeState.getValue(parts[1]));
+                    continue;
+                }
+                if(parts.length != 3 || !parts[0].equals("SET")){
+                    System.out.println("usage: SET <key> <value> | GET <key>");
+                    continue;
+                }
+
+                boolean response = nodeState.AppendCommand(command);
+
+                if(response) System.out.println("Command successfully appended.");
+                else System.out.println("not the leader, command rejected");
+            }
+        }
+    }
+}
