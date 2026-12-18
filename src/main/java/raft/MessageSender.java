@@ -1,3 +1,5 @@
+package raft;
+import raft.messages.*;
 import java.io.*; // BufferedReader, InputStreamReader, PrintWriter
 import java.net.*; // ServerSocket, Socket
 

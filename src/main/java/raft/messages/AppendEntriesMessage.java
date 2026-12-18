@@ -1,3 +1,5 @@
+package raft.messages;
+import raft.LogEntry;
 import java.io.*; //streams
 import java.util.*; // List, ArrayList
 

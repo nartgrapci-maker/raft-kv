@@ -1,3 +1,5 @@
+package raft;
+import raft.messages.*;
 import java.util.*; //Hashmap, Arraylist
 
 public class NodeState{
@@ -61,7 +63,10 @@ public class NodeState{
         int myLastTerm = getLastLogTerm();
         if(candidateTerm<currentTerm) return false; //OUTDATED CANDIDATE TERM CASE
         if(candidateTerm>currentTerm) becomeFollower(candidateTerm); //NEW TERM CASE
-        if(!(lastLogTerm > myLastTerm || (lastLogTerm == myLastTerm && lastLogIndex >= myLastIndex))){System.out.println(nodeID + " refused vote for " + candidateID + ": its log is behind mine"); return false;}
+        if(!(lastLogTerm > myLastTerm || (lastLogTerm == myLastTerm && lastLogIndex >= myLastIndex))){
+            System.out.println(nodeID + " refused vote for " + candidateID + ": its log is behind mine");
+             return false;
+        }
         if(votedFor == null || votedFor == candidateID){ //if the node hasn't voted for anyone or has already voted for the Candidate then just return true
             votedFor = candidateID;
             resetElectionTimer();
