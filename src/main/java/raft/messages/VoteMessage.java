@@ -1,3 +1,4 @@
+package raft.messages;
 import java.io.*; // BufferedReader, InputStreamReader, PrintWriter
 
 public class VoteMessage implements RaftMessage{

@@ -1,3 +1,4 @@
+package raft.messages;
 import java.io.*;
 
 public interface RaftMessage {

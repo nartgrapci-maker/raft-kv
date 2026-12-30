@@ -1,13 +1,19 @@
-import java.io.*;          // BufferedReader, InputStreamReader, PrintWriter
-import java.net.*;         // ServerSocket, Socket
-import java.util.*;        // Map, HashMap, Scanner
-import java.util.concurrent.*; // ExecutorService, Executors
+package raft;
+import java.io.IOException;
+import java.net.ServerSocket;   // BufferedReader, InputStreamReader, PrintWriter
+import java.net.Socket;  // ServerSocket, Socket
+import java.util.HashMap;  // Map, HashMap, Scanner
+import java.util.Scanner; // ExecutorService, Executors
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
+
+import raft.messages.VoteMessage;
 
 
 public class Node{
-    public static void main(String[] args){
+    public static NodeState start(int nodeID){
         Scanner scan = new Scanner(System.in);
-        Integer nodeID = scan.nextInt();
 
         HashMap<Integer, Integer> portValues = new HashMap<>();
         portValues.put(1,8000);
@@ -34,6 +40,8 @@ public class Node{
         AcceptCommandTask acceptCommand = new AcceptCommandTask(nodeState, scan);
         Thread CommandThread = new Thread(acceptCommand);
         CommandThread.start();
+
+        return nodeState;
     }
 
 //--------------------------------------//

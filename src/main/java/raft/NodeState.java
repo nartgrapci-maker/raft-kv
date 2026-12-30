@@ -1,4 +1,10 @@
-import java.util.*; //Hashmap, Arraylist
+package raft;
+import java.util.ArrayList;
+import java.util.HashMap; //Hashmap, Arraylist
+import java.util.List;
+
+import raft.messages.AppendEntriesMessage;
+import raft.messages.AppendReplyMessage;
 
 public class NodeState{
     public enum Role {FOLLOWER, CANDIDATE, LEADER};
@@ -61,7 +67,10 @@ public class NodeState{
         int myLastTerm = getLastLogTerm();
         if(candidateTerm<currentTerm) return false; //OUTDATED CANDIDATE TERM CASE
         if(candidateTerm>currentTerm) becomeFollower(candidateTerm); //NEW TERM CASE
-        if(!(lastLogTerm > myLastTerm || (lastLogTerm == myLastTerm && lastLogIndex >= myLastIndex))){System.out.println(nodeID + " refused vote for " + candidateID + ": its log is behind mine"); return false;}
+        if(!(lastLogTerm > myLastTerm || (lastLogTerm == myLastTerm && lastLogIndex >= myLastIndex))){
+            System.out.println(nodeID + " refused vote for " + candidateID + ": its log is behind mine");
+             return false;
+        }
         if(votedFor == null || votedFor == candidateID){ //if the node hasn't voted for anyone or has already voted for the Candidate then just return true
             votedFor = candidateID;
             resetElectionTimer();
@@ -235,5 +244,11 @@ private final HashMap<String,String> kvStore = new HashMap<>();
 
     public synchronized int getLastLogTerm(){
         return (log.get(getLastLogIndex())).term();
+    }
+
+    //------SpringBoot-------//
+
+    public synchronized NodeStatus getStatus(){
+        return new NodeStatus(nodeID, role.name(), currentTerm, role==Role.LEADER?nodeID:leaderID, commitIndex);
     }
 }

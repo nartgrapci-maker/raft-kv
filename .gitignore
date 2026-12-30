@@ -1,5 +1,6 @@
 out/
 bin/
 *.class
-
 graphify-out
+target/
+.vscode/
