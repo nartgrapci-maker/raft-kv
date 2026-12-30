@@ -1,6 +1,10 @@
 package raft;
-import raft.messages.*;
-import java.util.*; //Hashmap, Arraylist
+import java.util.ArrayList;
+import java.util.HashMap; //Hashmap, Arraylist
+import java.util.List;
+
+import raft.messages.AppendEntriesMessage;
+import raft.messages.AppendReplyMessage;
 
 public class NodeState{
     public enum Role {FOLLOWER, CANDIDATE, LEADER};
@@ -240,5 +244,11 @@ private final HashMap<String,String> kvStore = new HashMap<>();
 
     public synchronized int getLastLogTerm(){
         return (log.get(getLastLogIndex())).term();
+    }
+
+    //------SpringBoot-------//
+
+    public synchronized NodeStatus getStatus(){
+        return new NodeStatus(nodeID, role.name(), currentTerm, role==Role.LEADER?nodeID:leaderID, commitIndex);
     }
 }

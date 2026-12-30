@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Bean;
 public class RaftApplication {
     public static void main(String[] args) {
         SpringApplication.run(RaftApplication.class, args);
-    }
+    } 
 
     @Bean
     public NodeState nodeState(@Value("${node.id}") int nodeID){

@@ -1,8 +1,8 @@
 package raft;
 import java.io.IOException;
-import java.net.ServerSocket;          // BufferedReader, InputStreamReader, PrintWriter
-import java.net.Socket;         // ServerSocket, Socket
-import java.util.HashMap;        // Map, HashMap, Scanner
+import java.net.ServerSocket;   // BufferedReader, InputStreamReader, PrintWriter
+import java.net.Socket;  // ServerSocket, Socket
+import java.util.HashMap;  // Map, HashMap, Scanner
 import java.util.Scanner; // ExecutorService, Executors
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
