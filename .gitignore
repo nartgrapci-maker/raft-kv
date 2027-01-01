@@ -4,3 +4,4 @@ bin/
 graphify-out
 target/
 .vscode/
+data/
